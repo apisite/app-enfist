@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.7.2] - 2026-12-20
+
+### Upgrading from v0.7.1
+
+* No database migration is required. The Docker image includes all shared
+  assets and runs without a Narra server.
+* For source builds, run `git submodule update --init --recursive` after
+  pulling changes to fetch the new `narra` submodule. The Makefile copies
+  the shared stylesheet, theme switcher and GitHub icon into `static/`
+  automatically. Run `make assets` if you start apisite directly.
+
+### Changed
+
+* The header links to DCAPE, the EnFiSt file list and the API catalog.
+  The footer shows the GitHub repository icon and the apisite version.
+* The API catalog displays one card per method on narrow screens. On
+  wider screens, only the description column wraps.
+* The editor disables **Save** for blank tags and unchanged files.
+  New files and files saved under another tag require nonblank contents.
+  Clearing an existing file or replacing its contents with whitespace
+  requires confirmation.
+* **Reset** replaces **Cancel** and restores the last saved tag and contents.
+  **Delete** stays hidden until the first successful save.
+
 ## [0.7.1] - 2026-12-20
 
 This release only changes Docker image publishing. No database migration
@@ -109,6 +133,7 @@ is required when upgrading from v0.7.0.
 * Initial proof of concept for storing environment files with a web
   interface and an API.
 
+[0.7.2]: https://github.com/apisite/app-enfist/tree/v0.7.2
 [0.7.1]: https://github.com/apisite/app-enfist/tree/v0.7.1
 [0.7.0]: https://github.com/apisite/app-enfist/tree/v0.7.0
 [0.6.12]: https://github.com/apisite/app-enfist/tree/v0.6.12
