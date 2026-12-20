@@ -17,7 +17,7 @@ credentials and local `.env` out of version control.
 ## Installation
 
 Use Git, Bash, Make, Go 1.26 or newer and a PostgreSQL database owned by
-the application role. For local use, [scripts/build.sh](scripts/build.sh)
+the application role. For local use, `make deps-local`
 installs apisite v0.7.1 with `go install` and builds pgmig from a pinned
 checkout under `.build/src`. Both binaries go into `.build/bin`.
 
@@ -69,7 +69,7 @@ installer. See the [SQL package notes](sql/enfist/README.md).
 
 ```sh
 make build-dist
-docker compose run --rm app db-init
+docker compose run --rm app make db-init
 make up
 # Stop and remove the service when finished
 make down
@@ -80,15 +80,16 @@ Use Docker Compose with support for `start_interval` and `--wait`. `make up` wai
 host set `PGHOST=host.docker.internal` in the Compose environment. For an
 existing Docker network set `DCAPE_NET` to its name and `PGHOST` to the
 database service name. The Compose service publishes only on loopback,
-port `APP_PORT` (default 8080). The [Dockerfile](Dockerfile) copies the
-apisite binary from `ghcr.io/apisite/apisite:v0.7.1` for the target platform.
+port `APP_PORT` (default 8080). The [Dockerfile](Dockerfile) uses
+`ghcr.io/apisite/apisite:v0.7.1` as its base. The container runs the same
+`make db-init` and `make db-test` targets as a local checkout.
 Only pgmig is compiled locally for the image. Run `make dist ARCH="amd64 arm64"`
 to prepare pgmig and the SQL package metadata before a multi-platform Buildx build.
 
 For the [dcape deployment](https://github.com/dopos/dcape/tree/master/apps/enfist),
 update the deployment when switching images.
 
-* Run `docker compose run --rm config db-init` for database setup.
+* Run `docker compose run --rm config make db-init` for database setup.
 * Use the image's default command. Remove the old `--db.schema`,
   `--http_addr` and `GIN_MODE` settings.
 * Keep authentication and strip the public `/conf` prefix at the proxy.

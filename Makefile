@@ -14,11 +14,18 @@ HTTP_LISTEN ?= 127.0.0.1:8080
 IMAGE ?= app-enfist:local
 ARCH ?= $(shell go env GOARCH)
 
-export PATH := $(CURDIR)/.build/bin:$(PATH)
+APISITE_VERSION := v0.7.1
+PGMIG_REV := d2f249bbacb16ac4f6f1c08c8551010ae0740601
+BUILD := $(CURDIR)/.build
+PGMIG_SRC := $(BUILD)/src/$(PGMIG_REV)
+PGMIG_BUILD = go -C "$(PGMIG_SRC)" build -trimpath -mod=readonly \
+	-ldflags "-X main.version=$$(git -C "$(PGMIG_SRC)" rev-parse --short=7 HEAD)"
+
+export PATH := $(BUILD)/bin:$(PATH)
 export PGHOST PGPORT PGDATABASE PGUSER PGPASSWORD PGSSLMODE PGAPPNAME
 export PGMIG APISITE IMAGE
 
-.PHONY: help config deps-local db-init db-test db-test-upgrade test-integration test run-local dist build-dist up down
+.PHONY: help config pgmig-src deps-local db-init db-test db-test-upgrade test-integration test run-local dist build-dist up down
 
 help:
 	@grep -A1 '^## ' Makefile
@@ -30,13 +37,23 @@ config:
 	    "PGUSER=$$PGUSER" "PGPASSWORD=$$password" "PGSSLMODE=$$PGSSLMODE" \
 	    "PGAPPNAME=$$PGAPPNAME" > "$(CFG)"
 
+deps-local dist: export GOWORK := off
+deps-local dist: export CGO_ENABLED := 0
+
+pgmig-src:
+	@test -d "$(PGMIG_SRC)/.git" || git clone --quiet --no-checkout https://github.com/pgmig/pgmig.git "$(PGMIG_SRC)"
+	git -C "$(PGMIG_SRC)" checkout --quiet --detach $(PGMIG_REV)
+	$(MAKE) -C "$(PGMIG_SRC)" gen-sql
+
 ## Build pinned apisite and pgmig binaries in .build/bin
-deps-local:
-	bash scripts/build.sh
+deps-local: pgmig-src
+	GOBIN="$(BUILD)/bin" go install -trimpath -ldflags "-X main.version=$(APISITE_VERSION)" github.com/apisite/apisite@$(APISITE_VERSION)
+	$(PGMIG_BUILD) -o "$(BUILD)/bin/pgmig" ./cmd/pgmig
 
 ## Install or upgrade the SQL packages
 db-init:
-	sh scripts/db-init
+	$(PGMIG) init pgmig
+	$(PGMIG) init rpc enfist
 
 ## Test the installed packages
 db-test:
@@ -58,8 +75,15 @@ run-local:
 	$(APISITE) --api.dsn=postgres:// --http.listen=$(HTTP_LISTEN) --rpc.prefix=/rpc
 
 ## Prepare pgmig and SQL metadata for Docker
-dist:
-	bash scripts/build.sh $(ARCH)
+dist: pgmig-src
+	set -e; for arch in $(ARCH); do \
+	  GOOS=linux GOARCH=$$arch $(PGMIG_BUILD) -o "$(BUILD)/linux/$$arch/pgmig" ./cmd/pgmig; \
+	done
+	set -e; for pkg in rpc enfist; do \
+	  mkdir -p "$(BUILD)/sql/$$pkg"; \
+	  go -C "$(PGMIG_SRC)" run github.com/pgmig/gitinfo/cmd/gitinfo \
+	    --root="$(CURDIR)/sql" --stdout $$pkg > "$(BUILD)/sql/$$pkg/gitinfo.json"; \
+	done
 
 ## Build a local image
 build-dist: dist

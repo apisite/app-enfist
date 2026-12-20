@@ -1,7 +1,7 @@
 **
 !.build/linux/*/pgmig
 !.build/sql/
-!scripts/db-init
+!Makefile
 !sql/rpc/*.sql
 !sql/enfist/*.sql
 !tmpl/
