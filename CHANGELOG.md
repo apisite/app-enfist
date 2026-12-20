@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.7.1] - 2026-12-20
+
+This release only changes Docker image publishing. No database migration
+is required when upgrading from v0.7.0.
+
+### Fixed
+
+* Publish `ghcr.io/apisite/app-enfist:latest` alongside the versioned image
+  again. If you use `latest` and still run v0.6.12, follow the
+  [upgrade instructions](https://github.com/apisite/app-enfist/blob/v0.7.0/README.md#upgrading-from-v0612)
+  before switching to the new image.
+* Include the repository description in the multi-platform image index
+  so GitHub Container Registry can display it on the package page.
+
 ## [0.7.0] - 2026-12-20
 
 ### Upgrading from v0.6.12
@@ -95,6 +109,7 @@
 * Initial proof of concept for storing environment files with a web
   interface and an API.
 
+[0.7.1]: https://github.com/apisite/app-enfist/tree/v0.7.1
 [0.7.0]: https://github.com/apisite/app-enfist/tree/v0.7.0
 [0.6.12]: https://github.com/apisite/app-enfist/tree/v0.6.12
 [0.6.11]: https://github.com/apisite/app-enfist/tree/v0.6.11
