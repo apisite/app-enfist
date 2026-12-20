@@ -1,5 +1,5 @@
 **
-!.build/linux/
+!.build/linux/*/pgmig
 !.build/sql/
 !scripts/db-init
 !sql/rpc/*.sql

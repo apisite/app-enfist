@@ -57,7 +57,7 @@ test: db-test-upgrade test-integration
 run-local:
 	$(APISITE) --api.dsn=postgres:// --http.listen=$(HTTP_LISTEN) --rpc.prefix=/rpc
 
-## Prepare Docker binaries and SQL metadata
+## Prepare pgmig and SQL metadata for Docker
 dist:
 	bash scripts/build.sh $(ARCH)
 

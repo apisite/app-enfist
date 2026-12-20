@@ -17,9 +17,9 @@ credentials and local `.env` out of version control.
 ## Installation
 
 Use Git, Bash, Make, Go 1.26 or newer and a PostgreSQL database owned by
-the application role. The build pins apisite and pgmig revisions in
-[scripts/build.sh](scripts/build.sh). It downloads the sources under
-`.build/src` and builds both commands under `.build/bin`.
+the application role. For local use, [scripts/build.sh](scripts/build.sh)
+installs apisite v0.7.1 with `go install` and builds pgmig from a pinned
+checkout under `.build/src`. Both binaries go into `.build/bin`.
 
 ```sh
 git clone --branch main --recursive https://github.com/apisite/app-enfist.git
@@ -80,9 +80,10 @@ Use Docker Compose with support for `start_interval` and `--wait`. `make up` wai
 host set `PGHOST=host.docker.internal` in the Compose environment. For an
 existing Docker network set `DCAPE_NET` to its name and `PGHOST` to the
 database service name. The Compose service publishes only on loopback,
-port `APP_PORT` (default 8080). The image contains both binaries, the SQL
-packages and their Git metadata. Run `make dist ARCH="amd64 arm64"` before
-a multi-platform Buildx build.
+port `APP_PORT` (default 8080). The [Dockerfile](Dockerfile) copies the
+apisite binary from `ghcr.io/apisite/apisite:v0.7.1` for the target platform.
+Only pgmig is compiled locally for the image. Run `make dist ARCH="amd64 arm64"`
+to prepare pgmig and the SQL package metadata before a multi-platform Buildx build.
 
 For the [dcape deployment](https://github.com/dopos/dcape/tree/master/apps/enfist),
 update the deployment when switching images.

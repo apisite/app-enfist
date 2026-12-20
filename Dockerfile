@@ -1,7 +1,10 @@
+FROM ghcr.io/apisite/apisite:v0.7.1 AS apisite
+
 FROM alpine:3.23
 ARG TARGETARCH
 WORKDIR /opt/apisite
-COPY .build/linux/${TARGETARCH}/ /usr/bin/
+COPY --from=apisite /usr/bin/apisite /usr/bin/
+COPY .build/linux/${TARGETARCH}/pgmig /usr/bin/
 COPY scripts/db-init /usr/bin/db-init
 COPY sql/rpc/*.sql sql/rpc/
 COPY sql/enfist/*.sql sql/enfist/
