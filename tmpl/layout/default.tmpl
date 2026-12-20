@@ -1,17 +1,27 @@
-{{/*
-    Default page payout
-
-*/ -}}
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-{{ if .Error }}{{ if not .Title }}{{ printf "Ошибка %d: ой" .Status | .SetTitle }}{{ end }}{{ end }}
-    {{ template "head" . -}}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>{{if .Title}}{{.Title}} · {{end}}EnFiSt</title>
+  {{if eq request.URL.Path "/api/"}}<base href="../">{{end}}
+  <script src="js/own/theme.js"></script>
+  <link rel="stylesheet" href="style.css">
 </head>
-<body style="padding:20px">
-    {{ if .Error }}{{ .ErrorMessage }}
-    {{ else}}{{ content | HTML -}}
-    {{ end -}}
-    {{ template "foot" . -}}
+<body>
+  <header>
+    <a href="./">EnFiSt</a>
+    <nav>
+      <a href="./">Files</a>
+      <a href="api/">API</a>
+      <button id="theme-toggle" type="button" hidden></button>
+    </nav>
+  </header>
+  <main>
+    {{if .Error}}<p role="alert">{{.ErrorMessage}}</p>{{else}}{{content}}{{end}}
+  </main>
+  <footer><a href="https://github.com/apisite/app-enfist">EnFiSt</a> · apisite {{version}}</footer>
+  {{range .JS}}<script src="js/{{.}}"></script>{{end}}
 </body>
 </html>

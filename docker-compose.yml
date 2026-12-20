@@ -1,46 +1,24 @@
-version: '2.1'
-
 services:
-
-  # Run service locally from current directory
   app:
-    image: ${DC_IMAGE}
-    command:
-      /usr/bin/apisite --db.schema rpc --http_addr :8080
-    networks:
-      - web
-    restart: always
-    labels:
-      - "traefik.enable=true"
-      - "traefik.backend=${APP_SITE}"
-      - "traefik.frontend.rule=Host:${APP_SITE}"
-    volumes:
-      - /etc/timezone:/etc/timezone:ro
-      - /etc/localtime:/etc/localtime:ro
-      - .:/opt/apisite
+    image: ${IMAGE:-app-enfist:local}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/rpc/tag_count"]
+      interval: 10s
+      start_period: 5s
+      start_interval: 1s
+      timeout: 3s
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    network_mode: ${DCAPE_NET:-bridge}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
-      - PGHOST=${PGHOST}
-      - PGDATABASE=${PGDATABASE}
-      - PGUSER=${PGUSER}
-      - PGPASSWORD=${PGPASSWORD}
-      - PGSSLMODE=${PGSSLMODE}
-      - PGAPPNAME=${PGAPPNAME}
-
-  # Used for docker image with all sources
-  dist:
-    image: ${PRG}:${VERSION}
-    environment:
-      - PGHOST=${PGHOST}
-      - PGDATABASE=${PGDATABASE}
-      - PGUSER=${PGUSER}
-      - PGPASSWORD=${PGPASSWORD}
-      - PGSSLMODE=${PGSSLMODE}
-    networks:
-      - web
-    build:
-      context: .
-
-networks:
-  web:
-    external:
-      name: ${DCAPE_NET}
+      PGHOST: ${PGHOST:-host.docker.internal}
+      PGPORT: ${PGPORT:-5432}
+      PGDATABASE: ${PGDATABASE:-enfist}
+      PGUSER: ${PGUSER:-enfist}
+      PGPASSWORD: ${PGPASSWORD:?Set the application database password}
+      PGSSLMODE: ${PGSSLMODE:-disable}
+      PGAPPNAME: ${PGAPPNAME:-app-enfist}
+      HTTP_MAX_BODY_BYTES: ${HTTP_MAX_BODY_BYTES:-1048576}

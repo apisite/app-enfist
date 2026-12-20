@@ -1,6 +1,0 @@
-{{ .SetContentType "application/json" -}}
-{{ .SetLayout "" -}}
-{{ $m := param "method" -}}
-{{ $q := get "code" -}}
-{{ $c := api_map $m $q -}}
-{{ $c | json }}

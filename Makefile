@@ -1,157 +1,74 @@
-# apisite project makefile
+SHELL := /bin/bash
+CFG ?= .env
+-include $(CFG)
 
-SHELL          = /bin/bash
-CFG           ?= .env
-PRG           ?= $(shell basename $$PWD)
+PGDATABASE ?= enfist
+PGUSER ?= enfist
+PGHOST ?= localhost
+PGPORT ?= 5432
+PGSSLMODE ?= disable
+PGAPPNAME ?= app-enfist
+APISITE ?= apisite
+PGMIG ?= pgmig
+HTTP_LISTEN ?= 127.0.0.1:8080
+IMAGE ?= app-enfist:local
+ARCH ?= $(shell go env GOARCH)
 
-# -----------------------------------------------------------------------------
-# Runtime data
+export PATH := $(CURDIR)/.build/bin:$(PATH)
+export PGHOST PGPORT PGDATABASE PGUSER PGPASSWORD PGSSLMODE PGAPPNAME
+export PGMIG APISITE IMAGE
 
-APP_SITE      ?= $(PRG).dev.lan
+.PHONY: help config deps-local db-init db-test db-test-upgrade test-integration test run-local dist build-dist up down
 
-PGDATABASE    ?= $(PRG)
-PGUSER        ?= $(PRG)
-PGPASSWORD    ?= $(shell < /dev/urandom tr -dc A-Za-z0-9 | head -c14; echo)
-PGHOST        ?= localhost
-PGSSLMODE     ?= disable
-PGAPPNAME     ?= $(PRG)
-
-# -----------------------------------------------------------------------------
-# poma settings
-
-SQL_ROOT      ?= sql
-BUILD_DIR     ?= .build
-POMA_MAKE     ?= $(SQL_ROOT)/poma/Makefile
-
-allpak        ?= rpc enfist
-
-%-all: POMA_PKG=poma $(allpak)
-%-default: POMA_PKG=$(allpak)
-
-# -----------------------------------------------------------------------------
-# Docker image config
-
-# application name, docker-compose prefix
-
-# Hardcoded in docker-compose.yml service name
-DC_SERVICE    ?= app
-
-# Generated docker image
-DC_IMAGE      ?= ghcr.io/apisite/apisite:v0.6.10
-# docker-compose version
-DC_VER        ?= 1.23.2
-
-# dcape network connect to, must be set in .env
-DCAPE_NET     ?= dcape_default
-
-# ------------------------------------------------------------------------------
-# Дополнения файла .env
-define CONFIG_DEFAULT
-
-# dcape site
-APP_SITE=$(APP_SITE)
-
-# dcape net
-DCAPE_NET=$(DCAPE_NET)
-
-endef
-export CONFIG_DEFAULT
-
-# -----------------------------------------------------------------------------
-
-include $(POMA_MAKE)
-
-# -----------------------------------------------------------------------------
-
-.PHONY: all help gen build-standalone coverage cov-html build test lint fmt vet vendor up down build-docker clean-docker
-
-##
-## Available targets are:
-##
-
-# default: show target list
-all: help
-
-## Show available make targets
 help:
-	@grep -A 1 -h "^##" Makefile $(POMA_MAKE) | less
+	@grep -A1 '^## ' Makefile
 
-## Remove all temp files
-clean: poma-clean
+## Create .env without overwriting existing settings
+config:
+	@umask 077; set -eC; password="$${PGPASSWORD:-$$(openssl rand -hex 16)}"; \
+	  printf '%s\n' "PGHOST=$$PGHOST" "PGPORT=$$PGPORT" "PGDATABASE=$$PGDATABASE" \
+	    "PGUSER=$$PGUSER" "PGPASSWORD=$$password" "PGSSLMODE=$$PGSSLMODE" \
+	    "PGAPPNAME=$$PGAPPNAME" > "$(CFG)"
 
-# ------------------------------------------------------------------------------
-## get binary for local use
+## Build pinned apisite and pgmig binaries in .build/bin
 deps-local:
-	go get github.com/apisite/apisite
-	go install github.com/apisite/apisite
+	bash scripts/build.sh
 
-## run standalone application
+## Install or upgrade the SQL packages
+db-init:
+	sh scripts/db-init
+
+## Test the installed packages
+db-test:
+	$(PGMIG) test rpc enfist
+
+## Check upgrades and concurrent writes on a disposable database
+db-test-upgrade:
+	bash tests/upgrade.sh
+
+## Test pages, editor and RPC on a disposable database
+test-integration:
+	node --test tests/integration.cjs
+
+## Run all isolated tests
+test: db-test-upgrade test-integration
+
+## Run the server with the standard EnFiSt RPC paths
 run-local:
-	apisite --db_debug --db_schema rpc
+	$(APISITE) --api.dsn=postgres:// --http.listen=$(HTTP_LISTEN) --rpc.prefix=/rpc
 
-run:
-	PGHOST=${PGHOST} PGDATABASE=${PGDATABASE} PGUSER=${PGUSER} PGPASSWORD=${PGPASSWORD} \
-	./apisite --http_addr :8080
+## Prepare Docker binaries and SQL metadata
+dist:
+	bash scripts/build.sh $(ARCH)
 
-# ------------------------------------------------------------------------------
-# Misc
-define TEST_FILE
-# test file for API
-VAR=VAL
-endef
+## Build a local image
+build-dist: dist
+	docker build --platform linux/$(ARCH) -t $(IMAGE) .
 
-test-api:
-#	@curl -gs 'http://localhost:8080/rpc/tag_vars?code=_enfist_test_' | jq -r '.'
-#	@curl -gs -d '{"code":"_enfist_test_"}' http://localhost:8080/rpc/tag_vars | jq -r '.'
-	echo "$$TEST_FILE" | jq -R -sc ". | {\"code\":\"_enfist_test2_\",\"data\":.}" \
-	    | curl -gsd @- "http://localhost:8080/rpc/tag_set" | jq '.'
-
-
-# ------------------------------------------------------------------------------
-# Docker part
-# ------------------------------------------------------------------------------
-
-## Start service in container
+## Run the local image with Compose
 up:
-up: CMD=up -d $(DC_SERVICE)
-up: dc
+	docker compose up -d --wait --wait-timeout 30
 
-## Stop service
+## Remove the local Compose service
 down:
-down: CMD=rm -f -s $(DC_SERVICE)
-down: dc
-
-## Build docker image
-build-docker:
-	@$(MAKE) -s dc CMD="build --force-rm $(DC_SERVICE)"
-
-## Build docker image without cache
-build-docker-forced:
-	@$(MAKE) -s dc CMD="build --no-cache --force-rm $(DC_SERVICE)"
-
-## Remove docker image & temp files
-clean-docker:
-	[[ "$$($(DOCKER_BIN) images -q $(DC_IMAGE) 2> /dev/null)" == "" ]] || $(DOCKER_BIN) rmi $(DC_IMAGE)
-
-## Build docker image for distribution
-build-dist: DC_SERVICE=dist
-build-dist: build-docker
-
-# ------------------------------------------------------------------------------
-
-# $$PWD используется для того, чтобы текущий каталог был доступен в контейнере по тому же пути
-# и относительные тома новых контейнеров могли его использовать
-## run docker-compose
-dc: docker-compose.yml
-	@VERSION="$$(git describe --tags)" ; \
-	docker run --rm  -i \
-	  -v /var/run/docker.sock:/var/run/docker.sock \
-	  -v $$PWD:$$PWD \
-	  -w $$PWD \
-	  --env=DC_IMAGE=$(DC_IMAGE) \
-	  --env=PRG=$(PRG) \
-	  --env=VERSION=$$VERSION \
-	  docker/compose:$(DC_VER) \
-	  -p $(PRG) \
-	  $(CMD)
-
+	docker compose down

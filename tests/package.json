@@ -1,0 +1,7 @@
+{
+  "name": "enfist-tests",
+  "private": true,
+  "devDependencies": {
+    "playwright-core": "1.57.0"
+  }
+}

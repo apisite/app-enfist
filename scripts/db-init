@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+"${PGMIG:-pgmig}" init pgmig
+"${PGMIG:-pgmig}" init rpc enfist

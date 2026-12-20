@@ -1,2 +1,2 @@
-{{ .SetTitle "404. Page not found" }}
-{{ request.URL.String | printf "Страница '%s' не найдена" | .Raise 404 true }}
+{{.SetTitle "Page not found"}}
+{{.Raise 404 true "Page not found."}}

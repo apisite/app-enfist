@@ -1,88 +1,49 @@
-{{ .SetTitle "enfist"}}
-{{ $q := request.URL.Query }}
-{{ $mask := $q.Get "mask" -}}
-{{ $sort := request.URL.Query.Get "sort" -}}
-{{ $lim := request.URL.Query.Get "lim" -}}
-{{ $off := request.URL.Query.Get "off" -}}
-<form>
-<div class="row">
-  <div class="small-8 small-centered columns">
-    <h1>Environment files</h1>
-      <div class="row">
-        <div class="small-1 columns">
-          <label for="mask" class="right inline">Mask</label>{{/* TODO: get column names from func result?*/}}
-        </div>
-        <div class="small-2 columns">
-          <input type="text" id="mask"  name="mask" value="{{ $mask }}">
-        </div>
-        <div class="small-1 columns">
-          <label for="sort" class="right inline">Sort</label>
-        </div>
-        <div class="small-3 columns">
-          <select id="sort" name="sort">
-            <option value="">Tag (default)
-            <option value="1"{{ if eq "1" $sort }} selected{{ end }}>Tag-</option>
-            <option value="2"{{ if eq "2" $sort }} selected{{ end }}>Updated, Tag</option>
-            <option value="3"{{ if eq "3" $sort }} selected{{ end }}>Updated, Tag-</option>
-            <option value="4"{{ if eq "4" $sort }} selected{{ end }}>Updated-, Tag</option>
-            <option value="5"{{ if eq "5" $sort }} selected{{ end }}>Updated-, Tag-</option>
-          </select>
-        </div>
-        <div class="small-1 columns">
-          <label for="lim" class="right inline">Rows</label>
-        </div>
-        <div class="small-3 columns inline">
-          <select id="lim" name="lim">
-            <option value="25">25 (default)
-            <option value="50"{{ if eq "50" $lim }} selected{{ end }}>50
-            <option value="100"{{ if eq "100" $lim }} selected{{ end }}>100
-            <option value="500"{{ if eq "100" $lim }} selected{{ end }}>500
-          </select>
-        </div>
-        <div class="small-1 columns">
-          <input type = "submit" value="Show" class="button tiny">
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
+{{.SetTitle "Environment files"}}
+{{$q := request.URL.Query}}
+{{$mask := $q.Get "mask"}}
+{{$sort := atoi (or ($q.Get "sort") "0") -1}}
+{{$lim := atoi (or ($q.Get "lim") "25") -1}}
+{{$off := atoi (or ($q.Get "off") "0") -1}}
+{{if or (lt $sort 0) (gt $sort 5) (lt $lim 1) (gt $lim 500) (lt $off 0) (gt $off 2147483647)}}
+  {{.Raise 400 true "Invalid sort, limit or offset."}}
+{{end}}
+{{$rows := api "tag" "mask" $mask "sort" $sort "lim" $lim "off" $off}}
+{{$count := api "tag_count" "mask" $mask}}
+<h1>Environment files</h1>
+<form class="toolbar">
+  <label>Mask <input type="search" name="mask" value="{{$mask}}" placeholder="Regular expression"></label>
+  <label>Sort
+    <select name="sort">
+      {{range $i, $name := makeSlice "Tag ↑" "Tag ↓" "Updated ↑, tag ↑" "Updated ↑, tag ↓" "Updated ↓, tag ↑" "Updated ↓, tag ↓"}}
+        <option value="{{$i}}"{{if eq $sort $i}} selected{{end}}>{{$name}}</option>
+      {{end}}
+    </select>
+  </label>
+  <label>Rows
+    <select name="lim">
+      {{range $n := makeSlice 25 50 100 500}}
+        <option value="{{$n}}"{{if eq $lim $n}} selected{{end}}>{{$n}}</option>
+      {{end}}
+    </select>
+  </label>
+  <button>Show</button>
 </form>
-{{ $args := get "mask" "sort" "lim" "off" -}}{{/* get map without empty args */}}
-{{ $rows := api_map "tag" $args -}}
-{{ $row_count := api_map "tag_count" $args -}}
-<div class="row">
-  <div class="small-6 small-centered columns">
-    <form action="env">
-    <table>
-     <thead>
-        <tr>
-          <th width="400">Tag</th>
-          <th width="160">Updated</th>
-        </tr>
-      </thead>
-      <tbody>
-        {{range $rows}}
-          <tr>
-            <td><a href="env?code={{ .code }}">{{ .code }}</a></td>
-            <td>{{ .updated_at.Format "02.01.2006 15:04" }}</td>
-          </tr>
-        {{end}}
-          <tr>
-            <td><input type="text" name="code"></td>
-            <td><input type = "submit" value="Create" class="button tiny"></td>
-          </tr>
-      </tbody>
-    </table>
-    </form>
-    <div class="row small-12 text-right columns">
-      {{template "table_rows" makeMap "rows" $rows "off" $off "count" $row_count}}
-    </div>
-  </div>
-</div>
-<div class="row">
-  <div class="small-6 small-centered columns">
-    {{$pages := pager $q $row_count "" 25 2 2 -}}
-    {{template "table_pager" $pages}}
-  </div>
-</div>
-
+<table>
+  <thead><tr><th>Tag</th><th>Updated</th></tr></thead>
+  <tbody>
+    {{range $rows}}
+      <tr>
+        <td><a href="env?code={{.code}}">{{.code}}</a>{{if .alias_for}} → {{.alias_for}}{{end}}</td>
+        <td>{{.updated_at.Format "02.01.2006 15:04"}}</td>
+      </tr>
+    {{else}}
+      <tr><td colspan="2">No files on this page.</td></tr>
+    {{end}}
+  </tbody>
+</table>
+<p>{{if $rows}}Rows {{add $off 1}}–{{add $off (len $rows)}} of {{else}}Total: {{end}}{{$count}}</p>
+{{template "table_pager" (pager $q $count "" 25 2 2)}}
+<form action="env" class="toolbar">
+  <label>Tag <input name="code" required pattern=".*\S.*"></label>
+  <button>Create</button>
+</form>

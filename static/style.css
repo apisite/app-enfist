@@ -1,0 +1,41 @@
+:root {
+  color-scheme: light dark;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: light-dark(#172b42, #e8edf3);
+  background: light-dark(#f6f8fa, #111820);
+  --muted: light-dark(#51647b, #b0bfd1);
+  --surface: light-dark(white, #1b2531);
+  --border: light-dark(#d6e0e8, #354456);
+  --control-border: light-dark(#9aabba, #64778e);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+body { max-width: 66rem; margin: auto; padding: 0 4vw; }
+header, nav, .toolbar { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+header { justify-content: space-between; padding: 1.25rem 0; border-bottom: 1px solid var(--border); }
+header > a { font-size: 1.25rem; font-weight: bold; text-decoration: none; }
+footer { margin: 3rem 0 1rem; font-size: .875rem; color: var(--muted); }
+h1 { font-size: 1.65rem; }
+a { color: light-dark(#125889, #8ac8ff); }
+.toolbar { align-items: end; margin: 1.25rem 0; }
+fieldset { border: none; padding: 0; margin: 0; min-width: 0; }
+label, th { font-size: .9rem; font-weight: 600; }
+input, textarea, select, button { display: block; border: 1px solid var(--control-border); padding: .6rem .8rem; border-radius: .3rem; font: 1rem system-ui; }
+input, textarea, select { color: inherit; background: var(--surface); }
+input::placeholder { color: var(--muted); }
+input, textarea { width: 100%; box-sizing: border-box; }
+label:first-child { flex: 1; }
+textarea { font: 1rem/1.5 monospace; tab-size: 4; }
+fieldset label { display: block; margin-top: 1rem; }
+button { color: white; background: light-dark(#135784, #216c9d); cursor: pointer; border-color: transparent; }
+#theme-toggle { color: inherit; padding: .4rem .65rem; background: var(--surface); border-color: var(--control-border); }
+#theme-toggle[hidden] { display: none; }
+#theme-toggle:hover { border-color: currentColor; }
+button:disabled { opacity: .45; cursor: default; }
+#cancel { color: inherit; background: light-dark(#dbe4ed, #34475b); }
+#delete { background: light-dark(#a12a38, #af3447); margin-left: auto; }
+.scroll { overflow-x: auto; }
+table { width: 100%; text-align: left; border-collapse: collapse; background: var(--surface); }
+td, th { border-bottom: 1px solid var(--border); padding: .6rem 1rem; }
+td:first-child { overflow-wrap: anywhere; }
+th { background: light-dark(#e5edf4, #273648); }

@@ -1,0 +1,8 @@
+**
+!.build/linux/
+!.build/sql/
+!scripts/db-init
+!sql/rpc/*.sql
+!sql/enfist/*.sql
+!tmpl/
+!static/
