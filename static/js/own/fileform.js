@@ -5,7 +5,7 @@ const fields = form.querySelector('fieldset');
 const code = document.getElementById('code');
 const src = document.getElementById('src');
 const save = document.getElementById('save');
-const cancel = document.getElementById('cancel');
+const resetButton = document.getElementById('cancel');
 const remove = document.getElementById('delete');
 const message = document.getElementById('status');
 let exists = form.dataset.exists === 'true';
@@ -13,9 +13,11 @@ let exists = form.dataset.exists === 'true';
 function refresh() {
   const renamed = code.value !== code.defaultValue;
   const changed = renamed || src.value !== src.defaultValue;
-  save.disabled = !code.value.trim() || (exists && !changed);
-  cancel.disabled = !changed;
-  remove.disabled = !exists || renamed;
+  const newTag = !exists || renamed;
+  save.disabled = !code.value.trim() || !changed || (newTag && !src.value.trim());
+  resetButton.disabled = !changed;
+  remove.hidden = !exists;
+  remove.disabled = newTag;
 }
 
 async function write(deleting) {
@@ -59,13 +61,15 @@ async function write(deleting) {
 
 form.addEventListener('submit', event => {
   event.preventDefault();
-  if (!save.disabled) write(false);
+  if (save.disabled) return;
+  if (!src.value.trim() && !window.confirm(`Clear the contents of “${code.value}”?`)) return;
+  write(false);
 });
 form.addEventListener('input', () => {
   message.textContent = '';
   refresh();
 });
-cancel.addEventListener('click', () => {
+resetButton.addEventListener('click', () => {
   form.reset();
   message.textContent = '';
   refresh();

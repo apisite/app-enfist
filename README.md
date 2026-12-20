@@ -5,9 +5,21 @@ and six [RPC methods](sql/enfist/METHODS.md). It runs on
 [apisite](https://github.com/apisite/apisite). Templates and browser
 assets are local, including the stylesheet.
 
+The stylesheet, theme switcher and GitHub icon come from the pinned
+[dcape-app-narra](https://github.com/dopos/dcape-app-narra) submodule.
+`make assets` copies these three files into `static/`. It runs automatically
+with `deps-local`, `run-local`, `test-integration` and `dist`. The installed
+application and the Docker image serve all assets locally and run without
+a Narra server. Edit EnFiSt-specific styles in `static/style.css`.
+
 The theme follows your system settings until you choose light or dark
 with the ☀️ / 🌙 button in the header. EnFiSt and dcape-app-narra share the
 `narra-theme` preference in local storage when served on the same origin.
+
+The editor requires a nonblank tag and contents to save a new file or
+save under a different tag. Saving empty or whitespace-only contents under
+the original tag requires confirmation. **Reset** restores the last saved
+tag and contents.
 
 **Files can contain credentials.** Only allow trusted callers to reach the
 service. EnFiSt relies on the deployment for authentication. Protect the
@@ -27,6 +39,10 @@ cd app-enfist
 make deps-local
 make config
 ```
+
+For an existing checkout, run `git submodule update --init --recursive`
+after pulling changes. If you launch apisite directly, run `make assets`
+before starting it.
 
 Edit the generated `.env` before installing. Use `PGHOST`, `PGPORT`,
 `PGDATABASE`, `PGUSER`, `PGPASSWORD` and `PGSSLMODE`. Alternatively, skip
@@ -84,7 +100,7 @@ port `APP_PORT` (default 8080). The [Dockerfile](Dockerfile) uses
 `ghcr.io/apisite/apisite:v0.7.1` as its base. The container runs the same
 `make db-init` and `make db-test` targets as a local checkout.
 Only pgmig is compiled locally for the image. Run `make dist ARCH="amd64 arm64"`
-to prepare pgmig and the SQL package metadata before a multi-platform Buildx build.
+to prepare the web assets, pgmig and SQL metadata before a multi-platform Buildx build.
 
 For the [dcape deployment](https://github.com/dopos/dcape/tree/master/apps/enfist),
 update the deployment when switching images.

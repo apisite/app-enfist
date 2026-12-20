@@ -2,7 +2,7 @@
 {{$rows := api "index" "nsp" request.URL.Query.nsp}}
 <h1>API methods</h1>
 <div class="scroll">
-<table>
+<table class="methods">
   <thead>
     <tr><th>Code</th><th>Args</th><th>Result</th><th>Read-only</th><th>Set</th>
         <th>Struct</th><th>Namespace</th><th>Function</th><th>Description</th></tr>
@@ -11,10 +11,14 @@
     {{range $rows}}
       <tr>
         <td>{{.code}}</td>
-        <td><a href="rpc/func_args?code={{.code}}">args</a></td>
-        <td>{{if and .result (not .is_struct)}}{{.result}}{{else}}<a href="rpc/func_result?code={{.code}}">{{or .result "struct"}}</a>{{end}}</td>
-        <td>{{bool .is_ro}}</td><td>{{bool .is_set}}</td><td>{{bool .is_struct}}</td>
-        <td>{{.nspname}}</td><td>{{.proname}}</td><td>{{.anno}}</td>
+        <td data-label="Args"><a href="rpc/func_args?code={{.code}}">args</a></td>
+        <td data-label="Result">{{if and .result (not .is_struct)}}{{.result}}{{else}}<a href="rpc/func_result?code={{.code}}">{{or .result "struct"}}</a>{{end}}</td>
+        <td class="flag" data-label="Read-only">{{bool .is_ro}}</td>
+        <td class="flag" data-label="Set">{{bool .is_set}}</td>
+        <td class="flag" data-label="Struct">{{bool .is_struct}}</td>
+        <td data-label="Namespace">{{.nspname}}</td>
+        <td data-label="Function">{{.proname}}</td>
+        <td>{{.anno}}</td>
       </tr>
     {{end}}
   </tbody>

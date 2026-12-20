@@ -4,3 +4,6 @@
 [submodule "sql/enfist"]
 	path = sql/enfist
 	url = https://github.com/pgmig-sql/enfist.git
+[submodule "narra"]
+	path = narra
+	url = https://github.com/dopos/dcape-app-narra.git

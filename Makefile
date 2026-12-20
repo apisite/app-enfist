@@ -25,7 +25,7 @@ export PATH := $(BUILD)/bin:$(PATH)
 export PGHOST PGPORT PGDATABASE PGUSER PGPASSWORD PGSSLMODE PGAPPNAME
 export PGMIG APISITE IMAGE
 
-.PHONY: help config pgmig-src deps-local db-init db-test db-test-upgrade test-integration test run-local dist build-dist up down
+.PHONY: help config assets pgmig-src deps-local db-init db-test db-test-upgrade test-integration test run-local dist build-dist up down
 
 help:
 	@grep -A1 '^## ' Makefile
@@ -37,6 +37,14 @@ config:
 	    "PGUSER=$$PGUSER" "PGPASSWORD=$$password" "PGSSLMODE=$$PGSSLMODE" \
 	    "PGAPPNAME=$$PGAPPNAME" > "$(CFG)"
 
+## Copy the shared UI files from the pinned Narra submodule
+assets:
+	@test -f narra/html/css/dcape.css || { echo "Run git submodule update --init narra" >&2; exit 1; }
+	mkdir -p static/css static/images static/js/own
+	cp narra/html/css/dcape.css static/css/
+	cp narra/html/js/theme.js static/js/own/
+	cp narra/html/images/github.svg static/images/
+
 deps-local dist: export GOWORK := off
 deps-local dist: export CGO_ENABLED := 0
 
@@ -46,7 +54,7 @@ pgmig-src:
 	$(MAKE) -C "$(PGMIG_SRC)" gen-sql
 
 ## Build pinned apisite and pgmig binaries in .build/bin
-deps-local: pgmig-src
+deps-local: assets pgmig-src
 	GOBIN="$(BUILD)/bin" go install -trimpath -ldflags "-X main.version=$(APISITE_VERSION)" github.com/apisite/apisite@$(APISITE_VERSION)
 	$(PGMIG_BUILD) -o "$(BUILD)/bin/pgmig" ./cmd/pgmig
 
@@ -64,18 +72,18 @@ db-test-upgrade:
 	bash tests/upgrade.sh
 
 ## Test pages, editor and RPC on a disposable database
-test-integration:
+test-integration: assets
 	node --test tests/integration.cjs
 
 ## Run all isolated tests
 test: db-test-upgrade test-integration
 
 ## Run the server with the standard EnFiSt RPC paths
-run-local:
+run-local: assets
 	$(APISITE) --api.dsn=postgres:// --http.listen=$(HTTP_LISTEN) --rpc.prefix=/rpc
 
-## Prepare pgmig and SQL metadata for Docker
-dist: pgmig-src
+## Prepare assets, pgmig and SQL metadata for Docker
+dist: assets pgmig-src
 	set -e; for arch in $(ARCH); do \
 	  GOOS=linux GOARCH=$$arch $(PGMIG_BUILD) -o "$(BUILD)/linux/$$arch/pgmig" ./cmd/pgmig; \
 	done
